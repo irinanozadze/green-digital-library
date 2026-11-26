@@ -1,0 +1,20 @@
+backend:
+  name: github
+  repo: irinanozadze/green-digital-library
+  branch: main
+
+media_folder: "uploads"
+public_folder: "/green-digital-library/uploads"
+
+collections:
+  - name: "articles"
+    label: "Articles"
+    folder: "_posts"
+    create: true
+    slug: "{{slug}}"
+    fields:
+      - { label: "Title", name: "title", widget: "string" }
+      - { label: "Date", name: "date", widget: "datetime" }
+      - { label: "Category", name: "category", widget: "string" }
+      - { label: "Image", name: "image", widget: "image", required: false }
+      - { label: "Content", name: "body", widget: "markdown" }
