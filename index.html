@@ -31,7 +31,7 @@ footer{background:#0b2c1e;color:#e6f0e7;padding:42px 0 24px}.footer-grid{display
  <div class="container nav" id="nav">
   <a class="brand" href="#home"><span class="brand-mark">150</span><span>GREEN DIGITAL<br>LIBRARY</span></a>
   <nav aria-label="მთავარი მენიუ">
-   <a href="#about">ჩვენ შესახებ</a><a href="#library">ბიბლიოთეკა</a><a href="#projects">პროექტები</a><a href="#students">მოსწავლეები</a><a href="#gallery">გალერეა</a>
+   <a href="#about">ჩვენ შესახებ</a><a href="#library">ბიბლიოთეკა</a><a href="#articles">პუბლიკაციები</a><a href="#projects">პროექტები</a><a href="#students">მოსწავლეები</a><a href="#gallery">გალერეა</a>
   </nav>
   <button class="menu" id="menuBtn" aria-label="მენიუს გახსნა">მენიუ ☰</button>
  </div>
@@ -69,6 +69,20 @@ footer{background:#0b2c1e;color:#e6f0e7;padding:42px 0 24px}.footer-grid{display
   </div>
  </div>
 </section>
+
+<section class="library" id="articles">
+ <div class="container">
+  <div class="section-head">
+   <span class="kicker">Student publications • მოსწავლეთა პუბლიკაციები</span>
+   <h2>ჩვენი კვლევები და ისტორიები</h2>
+   <p>აქ გამოქვეყნდება მოსწავლეების მიერ მომზადებული სტატიები, ფოტოები და ვიდეოები.</p>
+  </div>
+  <div class="cards" id="articleCards">
+   <p class="note">მასალები იტვირთება...</p>
+  </div>
+ </div>
+</section>
+
 <section id="projects"><div class="container"><div class="section-head"><span class="kicker">Our work • ჩვენი საქმიანობა</span><h2>კვლევა და მოქმედება</h2><p>აქ გამოქვეყნდება მიმდინარე აქტივობები და მოსწავლეთა დასრულებული ნამუშევრები.</p></div>
  <div class="projects">
   <div class="project"><h3>🌳 Forest Detectives</h3><p>ხეების დაკვირვება, სკოლის მწვანე სივრცის შესწავლა და ხეების პასპორტების შექმნა.</p></div>
@@ -102,4 +116,37 @@ const nav=document.getElementById('nav'),btn=document.getElementById('menuBtn');
 btn.addEventListener('click',()=>nav.classList.toggle('open'));
 document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>nav.classList.remove('open')));
 </script>
+
+<style>
+#articleCards .card-body{display:flex;flex-direction:column;align-items:flex-start}
+#articleCards .article-body{white-space:pre-line;color:var(--muted);margin-top:12px;font-size:.94rem}
+#articleCards .article-video{display:inline-block;margin-top:12px;color:var(--green);font-weight:800}
+#articleCards .card-img{background-color:#dce9dc}
+</style>
+
+<script>
+(async function loadStudentArticles(){
+ const target=document.getElementById('articleCards');
+ if(!target) return;
+ try{
+  const response=await fetch('content/articles.json?v='+Date.now(),{cache:'no-store'});
+  if(!response.ok) throw new Error('Articles are not available yet');
+  const articles=await response.json();
+  const published=(Array.isArray(articles)?articles:[]).filter(a=>(a.status||'Published')==='Published');
+  if(!published.length){
+   target.innerHTML='<p class="note">ჯერ მასალები არ გამოქვეყნებულა. ახალი სტატიები მალე დაემატება.</p>';
+   return;
+  }
+  target.innerHTML=published.map(a=>{
+   const safe=(v)=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+   const image=a.image?`<div class="card-img" style="background-image:url('${safe(a.image)}')"></div>`:'<div class="card-img"></div>';
+   const video=a.video?`<a class="article-video" href="${safe(a.video)}" target="_blank" rel="noopener">ვიდეოს ნახვა ↗</a>`:'';
+   return `<article class="card">${image}<div class="card-body"><small>${safe(a.category||'GREEN DIGITAL LIBRARY')} • ${safe(a.date||'')}</small><h3>${safe(a.title||'უსათაურო')}</h3><p>${safe(a.summary||'')}</p><details><summary class="text-link">სრულად წაკითხვა</summary><p class="article-body">${safe(a.body||'')}</p></details>${video}</div></article>`;
+  }).join('');
+ }catch(e){
+  target.innerHTML='<p class="note">მოსწავლეთა პუბლიკაციები მალე დაემატება.</p>';
+ }
+})();
+</script>
+
 </body></html>
