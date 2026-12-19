@@ -1,6 +1,6 @@
 backend:
-  name: github
-  repo: irinanozadze/green-digital-library
+  name: turbo-github
+  turbo_site_id: a19a8049-da8c-4581-b6c1-bc1e9370a58f
   branch: main
 
 media_folder: "uploads"
