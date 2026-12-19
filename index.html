@@ -124,29 +124,101 @@ document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>nav
 #articleCards .card-img{background-color:#dce9dc}
 </style>
 
-<script>
-(async function loadStudentArticles(){
- const target=document.getElementById('articleCards');
- if(!target) return;
- try{
-  const response=await fetch('content/articles.json?v='+Date.now(),{cache:'no-store'});
-  if(!response.ok) throw new Error('Articles are not available yet');
-  const articles=await response.json();
-  const published=(Array.isArray(articles)?articles:[]).filter(a=>(a.status||'Published')==='Published');
-  if(!published.length){
-   target.innerHTML='<p class="note">ჯერ მასალები არ გამოქვეყნებულა. ახალი სტატიები მალე დაემატება.</p>';
-   return;
+
+(async function loadStudentArticles() {
+  const target = document.getElementById('articleCards');
+  if (!target) return;
+
+  const safe = (v) => String(v || '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;',
+    '"': '&quot;', "'": '&#39;'
+  }[c]));
+
+  function getField(text, name) {
+    const match = text.match(new RegExp('^' + name + ':\\s*(.*)$', 'm'));
+    return match ? match[1].trim().replace(/^["']|["']$/g, '') : '';
   }
-  target.innerHTML=published.map(a=>{
-   const safe=(v)=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   const image=a.image?`<div class="card-img" style="background-image:url('${safe(a.image)}')"></div>`:'<div class="card-img"></div>';
-   const video=a.video?`<a class="article-video" href="${safe(a.video)}" target="_blank" rel="noopener">ვიდეოს ნახვა ↗</a>`:'';
-   return `<article class="card">${image}<div class="card-body"><small>${safe(a.category||'GREEN DIGITAL LIBRARY')} • ${safe(a.date||'')}</small><h3>${safe(a.title||'უსათაურო')}</h3><p>${safe(a.summary||'')}</p><details><summary class="text-link">სრულად წაკითხვა</summary><p class="article-body">${safe(a.body||'')}</p></details>${video}</div></article>`;
-  }).join('');
- }catch(e){
-  target.innerHTML='<p class="note">მოსწავლეთა პუბლიკაციები მალე დაემატება.</p>';
- }
+
+  function cleanMarkdown(text) {
+    return text
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/^#{1,6}\s/gm, '')
+      .replace(/[*_`~>#]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  try {
+    const response = await fetch(
+      'https://api.github.com/repos/irinanozadze/green-digital-library/contents/_posts?ref=main',
+      { cache: 'no-store' }
+    );
+
+    if (!response.ok) throw new Error('GitHub articles unavailable');
+
+    const files = await response.json();
+    const posts = files.filter(f => f.name.endsWith('.md'));
+
+    const articles = await Promise.all(posts.map(async file => {
+      const r = await fetch(file.download_url, { cache: 'no-store' });
+      if (!r.ok) return null;
+
+      const text = await r.text();
+      const parts = text.match(/^---\s*[\r\n]+([\s\S]*?)\r?\n---\s*([\s\S]*)$/);
+
+      if (!parts) return null;
+
+      const meta = parts[1];
+      const body = parts[2].trim();
+
+      return {
+        title: getField(meta, 'title'),
+        date: getField(meta, 'date'),
+        category: getField(meta, 'category'),
+        image: getField(meta, 'image'),
+        body: cleanMarkdown(body)
+      };
+    }));
+
+    const published = articles.filter(a => a && a.title);
+
+    published.sort((a, b) => b.date.localeCompare(a.date));
+
+    if (!published.length) {
+      target.innerHTML = '<p class="note">სტატიები ჯერ არ მოიძებნა.</p>';
+      return;
+    }
+
+    target.innerHTML = published.map(a => {
+      const image = a.image
+        ? `<div class="card-img" style="background-image:url('${safe(a.image)}')"></div>`
+        : '<div class="card-img"></div>';
+
+      const summary = a.body.slice(0, 180) +
+        (a.body.length > 180 ? '...' : '');
+
+      return `
+        <article class="card">
+          ${image}
+          <div class="card-body">
+            <small>${safe(a.category)} • ${safe(a.date.slice(0, 10))}</small>
+            <h3>${safe(a.title)}</h3>
+            <p>${safe(summary)}</p>
+            <details>
+              <summary class="text-link">სრულად წაკითხვა</summary>
+              <p class="article-body">${safe(a.body)}</p>
+            </details>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+  } catch (error) {
+    console.error('Article loading error:', error);
+    target.innerHTML =
+      '<p class="note">სტატიების ჩატვირთვა ვერ მოხერხდა. სცადეთ მოგვიანებით.</p>';
+  }
 })();
-</script>
 
 </body></html>
